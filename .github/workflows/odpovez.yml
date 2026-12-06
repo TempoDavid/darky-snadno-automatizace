@@ -1,0 +1,30 @@
+name: Odpovědi na DÁREK (Facebook)
+
+on:
+  schedule:
+    - cron: "*/10 * * * *" # GitHub to spouští zhruba každých 10–15 minut
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Jen nanečisto (nic neodeslat)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: odpovez
+  cancel-in-progress: false
+
+jobs:
+  odpovez:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node odpovez.mjs
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          FB_PAGE_ID: "1452632431259166"
+          DRY_RUN: ${{ inputs.dry && '1' || '' }}
