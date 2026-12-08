@@ -31,7 +31,20 @@ const MAX_REPLIES = 40; // pojistka na jeden běh
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 // darek, dárek, DÁREK, dareček, dárky…; i samotné 🎁
-const wantsGift = (msg) => /\bdar(ek|ecek|ky|ecky|eky)\b/.test(norm(msg)) || /\u{1F381}/u.test(msg || "");
+// i s jedním překlepem („Darwk“, „Daek“, „Dárel“); „Deka“ už ne
+const lev = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+};
+const wantsGift = (msg) => {
+  const t = norm(msg);
+  if (/\bdar(ek|ecek|ky|ecky|eky)\b/.test(t) || /\u{1F381}/u.test(msg || "")) return true;
+  return t.split(/[^a-z]+/).some((w) => w.length >= 4 && w.startsWith("d") && lev(w, "darek") <= 1);
+};
 
 async function call(method, path, params, token) {
   const body = new URLSearchParams({ ...params, access_token: token });
