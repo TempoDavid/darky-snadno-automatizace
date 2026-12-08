@@ -127,7 +127,23 @@ async function main() {
   if (failed) process.exitCode = 1;
 }
 
-main().catch((e) => {
-  console.error("chyba:", e.message);
-  process.exitCode = 1;
-});
+// LOOP_MINUTES=N: běží N minut a kontroluje každých 5 minut (GitHub plánované běhy
+// spouští nepravidelně, klidně jednou za několik hodin — takhle se mezery překlenou).
+const loopMinutes = Number(env("LOOP_MINUTES") || 0);
+const runOnce = () =>
+  main().catch((e) => {
+    console.error("chyba:", e.message);
+    process.exitCode = 1;
+  });
+
+if (loopMinutes > 0) {
+  const end = Date.now() + loopMinutes * 60_000;
+  while (true) {
+    console.log(`— kontrola ${new Date().toISOString()}`);
+    await runOnce();
+    if (Date.now() + 5 * 60_000 > end) break;
+    await new Promise((r) => setTimeout(r, 5 * 60_000));
+  }
+} else {
+  await runOnce();
+}

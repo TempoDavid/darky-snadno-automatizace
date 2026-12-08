@@ -1,12 +1,15 @@
 name: Odpovědi na DÁREK (Facebook)
 
+# GitHub plánované běhy nových repozitářů brzdí (klidně jen jednou za 6–11 h).
+# Proto jeden běh zůstává zapnutý ~5 h 50 min a kontroluje každých 5 minut;
+# plán ho zkouší spouštět každou hodinu a další čeká ve frontě, takže na sebe navazují.
 on:
   schedule:
-    - cron: "*/10 * * * *" # GitHub to spouští zhruba každých 10–15 minut
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       dry:
-        description: "Jen nanečisto (nic neodeslat)"
+        description: "Jen nanečisto, jedna kontrola (nic neodeslat)"
         type: boolean
         default: false
 
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   odpovez:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 358
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,3 +31,4 @@ jobs:
           META_TOKEN: ${{ secrets.META_TOKEN }}
           FB_PAGE_ID: "1452632431259166"
           DRY_RUN: ${{ inputs.dry && '1' || '' }}
+          LOOP_MINUTES: ${{ inputs.dry && '0' || '350' }}
