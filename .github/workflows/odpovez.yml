@@ -17,6 +17,10 @@ concurrency:
   group: odpovez
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: write # aby si běh na konci mohl sám spustit další
+
 jobs:
   odpovez:
     runs-on: ubuntu-latest
@@ -32,3 +36,10 @@ jobs:
           FB_PAGE_ID: "1452632431259166"
           DRY_RUN: ${{ inputs.dry && '1' || '' }}
           LOOP_MINUTES: ${{ inputs.dry && '0' || '350' }}
+      # Řetěz: na konci ostrého běhu se spustí další, takže mezi běhy nejsou hodinové díry
+      # (plánovač GitHubu je nespolehlivý; cron výše zůstává jen jako záloha, kdyby řetěz spadl).
+      - name: Spustit další běh
+        if: ${{ always() && !inputs.dry }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run odpovez.yml -R "$GITHUB_REPOSITORY" --ref main
